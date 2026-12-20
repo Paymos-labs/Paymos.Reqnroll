@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+TestResults/
+*.nupkg
+*.snupkg
+*.user
+*.suo
+.vs/
+.idea/
+*.trx
+*.coverage
+*.feature.cs

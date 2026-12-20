@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 and .NET 9 SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore Paymos.Reqnroll.sln
+
+      - name: Build (Release)
+        run: dotnet build Paymos.Reqnroll.sln --configuration Release --no-restore
+
+      - name: Run tests on .NET 8
+        run: dotnet test tests/Paymos.Reqnroll.Tests/Paymos.Reqnroll.Tests.csproj --configuration Release --framework net8.0 --no-build --verbosity normal
+
+      - name: Run tests on .NET 9
+        run: dotnet test tests/Paymos.Reqnroll.Tests/Paymos.Reqnroll.Tests.csproj --configuration Release --framework net9.0 --no-build --verbosity normal
+
+      - name: Pack NuGet package
+        run: dotnet pack src/Paymos.Reqnroll/Paymos.Reqnroll.csproj --configuration Release --no-build --output ./artifacts
+
+      - name: Verify NuGet package output
+        shell: pwsh
+        run: |
+          $packages = Get-ChildItem -Path ./artifacts -Filter "Paymos.Reqnroll.*.nupkg"
+          if (-not $packages -or $packages.Count -eq 0) {
+            throw "Expected Paymos.Reqnroll.*.nupkg in ./artifacts"
+          }
+          $packages | Select-Object Name, Length | Format-Table -AutoSize

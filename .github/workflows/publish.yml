@@ -1,0 +1,48 @@
+name: Publish NuGet Package
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: nuget-release
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 and .NET 9 SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore Paymos.Reqnroll.sln
+
+      - name: Build (Release)
+        run: dotnet build Paymos.Reqnroll.sln --configuration Release --no-restore
+
+      - name: Run tests on .NET 8 and .NET 9
+        run: dotnet test tests/Paymos.Reqnroll.Tests/Paymos.Reqnroll.Tests.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Pack NuGet package
+        run: dotnet pack src/Paymos.Reqnroll/Paymos.Reqnroll.csproj --configuration Release --no-build --output ./artifacts
+
+      - name: Push package to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          test -n "$NUGET_API_KEY" || { echo "NUGET_API_KEY secret is not configured in nuget-release environment." >&2; exit 1; }
+          dotnet nuget push "./artifacts/Paymos.Reqnroll.*.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate

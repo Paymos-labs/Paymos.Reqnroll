@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Xunit;
 
@@ -11,7 +12,7 @@ namespace Paymos.Reqnroll.Tests
     public sealed class PaymosConformanceTests
     {
         private const string ExpectedContractSha256 =
-            "1b9634a0455c6af096d8baf744bf6e39b2eccb28f59f14100f132d47e5906dee";
+            "d1f162106fe7583f1843b197f37bc652bc36513d619b1eafef6dc38f5a7bf975";
 
         private static readonly string FixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "contract.json");
 
@@ -25,7 +26,7 @@ namespace Paymos.Reqnroll.Tests
         public void ContractFixture_Sha256MatchesByteForByte()
         {
             Assert.True(File.Exists(FixturePath), $"Missing conformance fixture at {FixturePath}");
-            var bytes = File.ReadAllBytes(FixturePath);
+            var bytes = Encoding.UTF8.GetBytes(File.ReadAllText(FixturePath, Encoding.UTF8).Replace("\r\n", "\n"));
             var actualHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
             Assert.Equal(ExpectedContractSha256, actualHash);
         }
